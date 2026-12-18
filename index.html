@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>For_Shreya</title>
+<meta name="claude:search" content="A 3D particle sunflower that grows from a glowing bud into a full bloom while “I love you” appears in dozens of languages. Drag to rotate it; use the bud, stem, bloom and quote buttons to jump between stages. Dark background with gold petals and green stem, in the style of a Three.js creative-coding reel.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#020203;--gold:#ffc54a;--mint:#6dffc9;--ink:#f4efe2;--dim:#7c7a72;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;font-family:"Space Grotesk",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;z-index:2}
+
+/* ---------- EYES LAYER 1: Quote Stage Backdrop ---------- */
+#eyes-quote{
+  position:fixed;inset:0;pointer-events:none;z-index:1;
+  opacity:0;transition:opacity 1.4s ease;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;
+}
+#eyes-quote.on{opacity:1}
+#eyes-quote::before{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 62% 48% at 50% 48%, rgba(255,197,74,0.16) 0%, rgba(255,170,40,0.06) 45%, transparent 72%),
+    radial-gradient(ellipse 85% 75% at 50% 50%, transparent 25%, rgba(2,2,3,0.92) 82%);
+  z-index:2;
+}
+#eyes-quote img{
+  width:min(115vw,1100px);height:min(78vh,620px);
+  object-fit:cover;object-position:50% 46%;
+  filter:brightness(0.46) contrast(1.12) sepia(0.22) saturate(1.15) drop-shadow(0 0 36px rgba(255,197,74,0.32));
+  -webkit-mask-image:radial-gradient(ellipse 56% 52% at 50% 50%, #000 32%, rgba(0,0,0,0.55) 58%, transparent 82%);
+  mask-image:radial-gradient(ellipse 56% 52% at 50% 50%, #000 32%, rgba(0,0,0,0.55) 58%, transparent 82%);
+  transform:scale(1.03);
+  will-change:transform;
+}
+#eyes-quote.on img{animation:eyesDrift 12s ease-in-out infinite alternate}
+@keyframes eyesDrift{0%{transform:scale(1.03)}100%{transform:scale(1.08)}}
+
+/* ---------- EYES LAYER 3: Subtle Bloom Core ---------- */
+#eyes-bloom{
+  position:fixed;left:50%;top:50%;
+  width:clamp(120px,22vw,210px);height:clamp(120px,22vw,210px);
+  transform:translate(-50%,-50%);
+  pointer-events:none;z-index:3;
+  opacity:0;transition:opacity 1.2s ease;
+  mix-blend-mode:screen;
+  border-radius:50%;
+  overflow:hidden;
+  -webkit-mask-image:radial-gradient(circle at 50% 50%, #000 28%, rgba(0,0,0,0.45) 56%, transparent 78%);
+  mask-image:radial-gradient(circle at 50% 50%, #000 28%, rgba(0,0,0,0.45) 56%, transparent 78%);
+}
+#eyes-bloom.on{opacity:0.15}
+#eyes-bloom img{
+  width:100%;height:100%;
+  object-fit:cover;object-position:50% 48%;
+  filter:brightness(1.05) contrast(1.18) sepia(0.35) saturate(1.25);
+  transform:scale(1.28);
+}
+
+#hud{position:fixed;left:18px;top:calc(env(safe-area-inset-top,0px) + 14px);pointer-events:none;z-index:5}
+#hud .k{font-size:11px;color:var(--dim);margin-top:8px}
+#hud b{font-size:28px;font-weight:700}
+#hud i{font-style:normal;font-size:11px;color:var(--dim);margin-left:6px}
+.w{position:fixed;font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;color:var(--ink);text-shadow:0 0 14px rgba(255,190,80,.8);pointer-events:none;white-space:nowrap;opacity:0;animation:fl 3.8s ease-in-out forwards;z-index:4}
+@keyframes fl{0%{opacity:0;transform:translateY(12px)}25%{opacity:1}75%{opacity:.9}100%{opacity:0;transform:translateY(-14px)}}
+#wall{position:fixed;inset:-4%;display:flex;flex-wrap:wrap;align-content:center;gap:.05em .7em;font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:clamp(20px,4.6vw,38px);line-height:1.15;color:var(--mint);opacity:0;transform:perspective(900px) rotateY(-22deg) rotateX(6deg) scale(1.15);transition:opacity 1.6s;pointer-events:none;z-index:3;-webkit-mask-image:radial-gradient(ellipse at 50% 50%,#000 35%,transparent 80%);mask-image:radial-gradient(ellipse at 50% 50%,#000 35%,transparent 80%)}
+#wall.on{opacity:.52}
+#wall span:nth-child(3n){color:var(--ink)}
+#wall span:nth-child(5n){opacity:.55}
+#qline{position:fixed;left:50%;top:48%;transform:translate(-50%,-50%);font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(21px,4.2vw,36px);line-height:1.35;color:var(--ink);text-align:center;text-shadow:0 2px 18px rgba(0,0,0,.9),0 0 28px rgba(255,197,74,.75);opacity:0;transition:opacity .7s ease;pointer-events:none;z-index:5;width:min(88vw,680px);white-space:pre-line}
+#qline.on{opacity:1}
+#bar{position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);display:flex;flex-wrap:wrap;justify-content:center;gap:14px 20px;padding:14px 12px 16px;background:linear-gradient(transparent,rgba(0,0,0,.85));z-index:6}
+#bar button{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;padding:6px 4px}
+#bar button.on,#bar button.active-tool{color:var(--ink)}
+#bar button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.d{width:7px;height:7px;border-radius:50%}
+#prog{position:absolute;left:0;top:0;height:2px;width:0;background:var(--gold)}
+#ttl{position:fixed;right:18px;top:calc(env(safe-area-inset-top,0px) + 16px);font-size:12px;color:var(--dim);z-index:5;pointer-events:none}
+#cap{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);text-align:center;font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:clamp(20px,4.2vw,30px);color:var(--ink);text-shadow:0 0 18px rgba(255,190,80,.6);z-index:5;pointer-events:none;padding:0 16px}
+.burst{position:fixed;width:16px;height:16px;border-radius:50%;border:2px solid var(--gold);box-shadow:0 0 18px var(--gold);transform:translate(-50%,-50%) scale(.2);pointer-events:none;z-index:7;animation:pop .85s ease-out forwards}
+@keyframes pop{to{transform:translate(-50%,-50%) scale(5.5);opacity:0}}
+#toast{position:fixed;left:50%;top:18%;transform:translate(-50%,-8px);background:rgba(15,14,12,.9);border:1px solid rgba(255,197,74,.45);color:var(--gold);padding:8px 16px;border-radius:999px;font-size:12px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;z-index:8}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#note-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 20px) 20px calc(env(safe-area-inset-bottom,0px) + 20px);z-index:10}
+#note-backdrop.open{display:flex}
+#note-card{width:min(92vw,430px);background:#0c0b09;border:1px solid rgba(255,197,74,.35);border-radius:16px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.8)}
+
+/* ---------- EYES LAYER 2: Note Modal Header ---------- */
+#note-eyes-wrap{
+  width:min(100%,260px);height:86px;margin:0 auto 14px;
+  border-radius:999px;overflow:hidden;
+  border:1px solid rgba(255,197,74,.48);
+  box-shadow:0 0 22px rgba(255,197,74,.18),inset 0 0 18px rgba(0,0,0,.55);
+  position:relative;
+}
+#note-eyes-wrap::after{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(12,11,9,.68) 100%);
+  pointer-events:none;
+}
+#note-eyes-wrap img{
+  width:100%;height:100%;
+  object-fit:cover;object-position:50% 47%;
+  filter:brightness(0.95) contrast(1.06) sepia(0.12);
+}
+
+#note-card h2{margin:0 0 10px;font-family:"Cormorant Garamond",Georgia,serif;font-size:30px;color:var(--gold);text-align:center}
+#note-card p{margin:0 0 14px;font-size:14px;line-height:1.7;color:var(--ink);text-align:center}
+#note-card .shayari{font-family:"Cormorant Garamond",Georgia,serif;font-size:19px;color:var(--gold);font-style:italic}
+#note-close{display:block;margin:0 auto;background:rgba(255,197,74,.14);border:1px solid rgba(255,197,74,.45);color:var(--ink);padding:8px 18px;border-radius:8px;font:inherit;font-size:13px;cursor:pointer}
+
+@media (prefers-reduced-motion:reduce){
+  .w,.burst{animation-duration:.01s}
+  #eyes-quote.on img{animation:none;transform:scale(1.03)}
+  #eyes-quote,#eyes-bloom{transition-duration:.01s}
+}
+</style>
+</head>
+<body>
+<div id="eyes-quote" aria-hidden="true"><img class="eyes-img" alt=""></div>
+<canvas id="c" aria-label="3D sunflower made of particles"></canvas>
+<div id="eyes-bloom" aria-hidden="true"><img class="eyes-img" alt=""></div>
+
+<div id="hud">
+  <div class="k">reasons</div><div><b id="s">0</b><i>/ 22,186</i></div>
+  <div class="k">languages</div><div><b id="l">0</b><i>/ 117</i></div>
+</div>
+<div id="ttl">For_Shreya</div>
+<div id="cap">22,186 reasons I love you, Shreya</div>
+<div id="qline">Hazaar zubaan, laakhon lafz,
+par dil ki har dhadkan pe sirf tera naam hai, Shreya.</div>
+<div id="toast">Found it: Shreya’s favorite</div>
+<div id="wall"></div>
+<nav id="bar" aria-label="Stages">
+  <div id="prog"></div>
+  <button data-s="0"><span class="d" style="background:#ff9a2e"></span>bud</button>
+  <button data-s="1"><span class="d" style="background:#2fe39a"></span>stem</button>
+  <button data-s="2"><span class="d" style="background:#ff9a2e"></span>bloom</button>
+  <button data-s="3"><span class="d" style="background:#777"></span>quote</button>
+  <button id="music-btn" type="button">♪ music</button>
+  <button id="note-btn" type="button">♥ note</button>
+</nav>
+
+<div id="note-backdrop" role="dialog" aria-modal="true" aria-labelledby="note-title">
+  <div id="note-card">
+    <div id="note-eyes-wrap" aria-hidden="true"><img class="eyes-img" alt=""></div>
+    <h2 id="note-title">For Shreya</h2>
+    <p class="shayari">“Tu muskuraaye toh subah khil jaaye,<br>tu paas ho toh har gham bhool jaaye.”</p>
+    <p>Every petal here is a small reminder of how much lighter my days feel because of you. No matter how many languages exist, my favorite word is still your name.</p>
+    <button id="note-close" type="button">Close</button>
+  </div>
+</div>
+ 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ---------- 0. EYES PHOTO SOURCE ----------
+const EYES_SRC = "https://raw.githubusercontent.com/uj-cmd/for-shreya/main/eyes.jpg";
+document.querySelectorAll(".eyes-img").forEach(img => { img.src = EYES_SRC; });
+
+// ---------- 1. DATA: add more entries here to reach 117 languages ----------
+const LANGS=[["English","I love you"],["Hindi","मैं तुमसे प्यार करता हूँ"],["Marathi","माझं तुझ्यावर प्रेम आहे"],["Spanish","Te quiero"],["Japanese","愛してる"],["Korean","사랑해"],["Chinese","我爱你"],["Arabic","أحبك"],["Hebrew","אני אוהב אותך"],["Russian","Я тебя люблю"],["Greek","Σ’ αγαπώ"],["Thai","ฉันรักเธอ"],["Tamil","நான் உன்னைக் காதலிக்கிறேன்"],["Bengali","আমি তোমাকে ভালোবাসি"],["Telugu","నేను నిన్ను ప్రేమిస్తున్నాను"],["Gujarati","હું તને પ્રેમ કરું છું"],["Punjabi","ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ"],["Urdu","مجھے تم سے محبت ہے"],["French","Je t’aime"],["German","Ich liebe dich"],["Italian","Ti amo"],["Portuguese","Eu te amo"],["Dutch","Ik hou van je"],["Swedish","Jag älskar dig"],["Norwegian","Jeg elsker deg"],["Finnish","Minä rakastan sinua"],["Polish","Kocham cię"],["Turkish","Seni seviyorum"],["Welsh","Rwy’n dy garu di"],["Irish","Tá mé i ngrá leat"],["Catalan","T’estimo"],["Galician","Quérote"],["Basque","Maite zaitut"],["Swahili","Nakupenda"],["Zulu","Ngiyakuthanda"],["Xhosa","Ndiyakuthanda"],["Indonesian","Aku cinta kamu"],["Malay","Saya cintakan awak"],["Vietnamese","Anh yêu em"],["Filipino","Mahal kita"],["Hungarian","Szeretlek"],["Czech","Miluji tě"],["Romanian","Te iubesc"],["Hawaiian","Aloha au iā ʻoe"],["Samoan","Ou te alofa ia te oe"],["Quechua","Munakuyki"],["Guarani","Rohayhu"],["Maori","Kei te aroha au ki a koe"],["Cebuano","Gihigugma tika"],["Esperanto","Mi amas vin"],["Latin","Te amo"],["Haitian Creole","Mwen renmen ou"]];
+ 
+const BASE_PHRASES=["Shreya","My Shreya","Only Shreya","Always you","Forever us","Love you Shreya","You are my home","My favorite person","Every heartbeat: Shreya","Still choosing you","Sirf tum Shreya","Meri jaan Shreya","Tum hi duniya","Dil se Shreya","Hamesha tumhare","Je t’aime, Shreya","Te amo, Shreya","Ti amo, Shreya","愛してる Shreya","मैं तुमसे प्यार करता हूँ","Tera naam Shreya","Chand si Shreya"];
+const SHAYARIS=[
+  "Hazaar zubaan, laakhon lafz,\npar dil ki har dhadkan pe sirf tera naam hai, Shreya.",
+  "Tu muskuraaye toh subah khil jaaye,\ntu paas ho toh har gham bhool jaaye.",
+  "Duniya ki bheed mein bhi nazar tumhi ko dhoondhti hai,\nShreya, tum meri aadat nahi, zaroorat ho.",
+  "Har phool mein tera rang, har raat mein tera khwab,\nShreya, tum hi meri sabse khoobsurat kitaab."
+];
+const POOL=[...BASE_PHRASES,...LANGS.map(l=>l[1])];
+const COLS=8,ROWS=16,CW=256,CH=128,CELLS=COLS*ROWS;
+const FONT='"Cormorant Garamond","Noto Sans Devanagari","Noto Sans JP",system-ui,serif';
+function createTextAtlas(){
+  const cv=document.createElement("canvas");cv.width=COLS*CW;cv.height=ROWS*CH;
+  const g=cv.getContext("2d");g.textAlign="center";g.textBaseline="middle";g.fillStyle="#fff";
+  for(let i=0;i<CELLS;i++){
+    const txt=POOL[i%POOL.length],x=(i%COLS)*CW,y=((i/COLS)|0)*CH;
+    let px=CH*.62;g.font=`600 ${px}px ${FONT}`;
+    const m=g.measureText(txt).width;
+    if(m>CW*.9)px*=CW*.9/m;
+    g.font=`600 ${px}px ${FONT}`;
+    g.fillText(txt,x+CW/2,y+CH/2);
+  }
+  return cv;
+}
+ 
+// ---------- 2. GEOMETRY: every point is a tiny "word" particle ----------
+const R=Math.random,PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos;
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const P=[];
+const add=(b,p,c,s,g,an=R()*TAU)=>P.push(b[0],b[1],b[2],p[0],p[1],p[2],c[0]*.6,c[1]*.6,c[2]*.6,s*3,g,an,(R()*CELLS)|0);
+ 
+for(let k=0;k<5500;k++){
+  const f=k/5500,r=.82*Math.sqrt(f),a=k*2.39996323;
+  const c=mix([.3,.4,.1],[.8,.38,.08],Math.pow(f,.7));
+  add([.45*r*cos(a),.25+.05*f,.45*r*sin(a)],[r*cos(a),r*sin(a),.16*(1-f)+R()*.02],c,.015+R()*.008,0,a+PI/2);
+}
+for(let layer=0;layer<2;layer++){
+  const nP=21,L=layer?1.35:1.6,W=layer?.3:.34,off=layer*TAU/42;
+  for(let k=0;k<nP;k++)for(let j=0;j<550;j++){
+    const u=R(),v=R()*2-1;
+    const w=W*sin(PI*Math.pow(u,.75))*(1-.3*u),lat=v*w;
+    const a=k*TAU/nP+off,rho=.5+u*L;
+    const bloom=[rho*cos(a)-lat*sin(a),rho*sin(a)+lat*cos(a),(layer?.12:0)+.28*u*u*(layer?.7:1)-Math.abs(v)*.04];
+    const Rr=.6*Math.pow(sin(PI*(.08+.84*u)),.8)*(layer?1:1.07)+.02;
+    const ang=a+lat/Math.max(Rr,.2)*.9;
+    const bud=[Rr*cos(ang),.1+u*1.7,Rr*sin(ang)];
+    const shade=(.7+.3*Math.abs(sin(v*5)))*(layer?1.1:.9);
+    const c=mix([1,.45,.08],[1,.82,.22],Math.pow(u,1.2)).map(x=>x*shade);
+    add(bud,bloom,c,.014+R()*.01,0,a);
+  }
+}
+for(let k=0;k<4500;k++){
+  const t=R(),y=-.05-t*3.45,x=.18*sin(t*2.6),a=R()*TAU,rad=.075*(1+.3*t);
+  const p=[x+rad*cos(a),y,rad*sin(a)];
+  add(p,p,mix([.1,.8,.5],[.05,.5,.3],t).map(v=>v*(.8+R()*.4)),.012+R()*.008,Math.min(1,(y+3.5)/3.45));
+}
+for(const by of [-1.9,-2.6])for(const side of [-1,1])for(let k=0;k<1800;k++){
+  const u=R(),v=R()*2-1,w=.3*sin(PI*Math.pow(u,.8));
+  const p=[side*(.1+u*1.2),by+u*.35-u*u*.5+v*w*.2,v*w];
+  const c=mix([.08,.75,.45],[.04,.45,.25],u).map(x=>x*(.7+.3*Math.abs(sin(v*6))));
+  add(p,p,c,.012+R()*.008,Math.min(1,(by+3.5)/3.45+.02));
+}
+const N=P.length/13;
+const aB=new Float32Array(N*3),pos=new Float32Array(N*3),aC=new Float32Array(N*3),aS=new Float32Array(N),aG=new Float32Array(N),aA=new Float32Array(N),aK=new Float32Array(N);
+for(let i=0;i<N;i++){const o=i*13;
+  aB.set(P.slice(o,o+3),i*3);pos.set(P.slice(o+3,o+6),i*3);aC.set(P.slice(o+6,o+9),i*3);aS[i]=P[o+9];aG[i]=P[o+10];aA[i]=P[o+11];aK[i]=P[o+12];}
+ 
+// ---------- 3. THREE.JS SCENE + SHADER ----------
+const cv=document.getElementById("c");
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+renderer.setClearColor(0x000000,0);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1,.1,100);
+const geo=new THREE.BufferGeometry();
+geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+geo.setAttribute("aBud",new THREE.BufferAttribute(aB,3));
+geo.setAttribute("aCol",new THREE.BufferAttribute(aC,3));
+geo.setAttribute("aSize",new THREE.BufferAttribute(aS,1));
+geo.setAttribute("aGrow",new THREE.BufferAttribute(aG,1));
+geo.setAttribute("aAng",new THREE.BufferAttribute(aA,1));
+geo.setAttribute("aCell",new THREE.BufferAttribute(aK,1));
+const tex=new THREE.CanvasTexture(createTextAtlas());
+tex.anisotropy=4;
+document.fonts.load('600 40px "Cormorant Garamond"').then(()=>{tex.image=createTextAtlas();tex.needsUpdate=true;}).catch(()=>{});
+const mat=new THREE.ShaderMaterial({
+  uniforms:{uMix:{value:0},uStem:{value:0},uTime:{value:0},uPx:{value:600},uAtlas:{value:tex}},
+  transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  vertexShader:`attribute vec3 aBud;attribute vec3 aCol;attribute float aSize;attribute float aGrow;attribute float aAng;attribute float aCell;
+  uniform float uMix,uStem,uTime,uPx;varying vec3 vC;varying float vAng;varying float vCell;
+  void main(){
+    vec3 p=mix(aBud,position,smoothstep(0.,1.,uMix));
+    p.x+=sin(uTime*.9+p.y*1.5)*.02+sin(uTime*2.+position.x*8.+position.y*6.)*.006;
+    float vis=step(aGrow,uStem);
+    vec4 mv=modelViewMatrix*vec4(p,1.);
+    gl_Position=projectionMatrix*mv;
+    gl_PointSize=aSize*uPx/-mv.z*vis;
+    vC=aCol;vAng=aAng;vCell=aCell;}`,
+  fragmentShader:`uniform sampler2D uAtlas;varying vec3 vC;varying float vAng;varying float vCell;
+  void main(){
+    vec2 d=gl_PointCoord-.5;float c=cos(vAng),s=sin(vAng);
+    vec2 e=vec2(c*d.x+s*d.y,-s*d.x+c*d.y);
+    if(abs(e.y)>.25)discard;
+    float col=mod(vCell,${COLS}.),row=floor(vCell/${COLS}.);
+    vec2 uv=vec2((col+e.x+.5)/${COLS}.,1.-(row+1.)/${ROWS}.+(.5-e.y*2.)/${ROWS}.);
+    float a=texture2D(uAtlas,uv).a;
+    gl_FragColor=vec4(vC*(a*1.9+.14),1.);}`
+});
+const flower=new THREE.Group();flower.add(new THREE.Points(geo,mat));scene.add(flower);
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  mat.uniforms.uPx.value=h*renderer.getPixelRatio()/(2*Math.tan(camera.fov*PI/360));}
+addEventListener("resize",resize);resize();
+ 
+// ---------- 4. STAGES (bud → stem → bloom → quote) ----------
+const S=[{mix:0,stem:0,y:.9,z:6.2,sent:2400,lang:38,dur:5},
+         {mix:0,stem:1,y:-1.1,z:8.2,sent:11800,lang:84,dur:5},
+         {mix:1,stem:1,y:-1.1,z:8.2,sent:22186,lang:117,dur:7},
+         {mix:1,stem:1,y:.3,z:3.6,sent:22186,lang:117,dur:6}];
+let stage=0,st=0,cur={mix:0,stem:0,y:.9,z:6.2,sent:0,lang:0},shayariIdx=0;
+const btns=[...document.querySelectorAll("#bar button[data-s]")];
+const wall=document.getElementById("wall");
+const qline=document.getElementById("qline");
+const eyesQuote=document.getElementById("eyes-quote");
+const eyesBloom=document.getElementById("eyes-bloom");
+
+function go(n){
+  stage=n;st=0;
+  btns.forEach((b,i)=>b.classList.toggle("on",i===n));
+  wall.classList.toggle("on",n===3);
+  qline.classList.toggle("on",n===3);
+  eyesQuote.classList.toggle("on",n===3);
+  eyesBloom.classList.toggle("on",n===2);
+  if(n===3){qline.textContent=SHAYARIS[shayariIdx%SHAYARIS.length];shayariIdx++;}
+}
+btns.forEach(b=>b.onclick=()=>go(+b.dataset.s));go(0);
+
+// soft ambient music toggle (Web Audio API)
+let audioCtx=null,musicOn=false,musicNodes=[];
+const musicBtn=document.getElementById("music-btn");
+musicBtn.onclick=()=>{
+  if(!musicOn){
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    const master=audioCtx.createGain();master.gain.value=0.045;master.connect(audioCtx.destination);
+    [220,277.18,329.63,440].forEach((freq,i)=>{
+      const o=audioCtx.createOscillator();const g=audioCtx.createGain();
+      o.type="sine";o.frequency.value=freq;g.gain.value=0.25/(i+1);
+      o.connect(g);g.connect(master);o.start();musicNodes.push(o);
+    });
+    musicOn=true;musicBtn.classList.add("active-tool");musicBtn.textContent="♪ on";
+  }else{
+    musicNodes.forEach(o=>{try{o.stop();}catch{}});musicNodes=[];
+    musicOn=false;musicBtn.classList.remove("active-tool");musicBtn.textContent="♪ music";
+  }
+};
+
+// secret love note modal
+const noteBackdrop=document.getElementById("note-backdrop");
+document.getElementById("note-btn").onclick=()=>noteBackdrop.classList.add("open");
+document.getElementById("note-close").onclick=()=>noteBackdrop.classList.remove("open");
+noteBackdrop.onclick=e=>{if(e.target===noteBackdrop)noteBackdrop.classList.remove("open");};
+
+// double-click / double-tap sparkle easter egg
+const toast=document.getElementById("toast");let toastTimer=null;
+cv.addEventListener("dblclick",e=>{
+  const b=document.createElement("div");b.className="burst";b.style.left=e.clientX+"px";b.style.top=e.clientY+"px";
+  document.body.appendChild(b);setTimeout(()=>b.remove(),900);
+  const h=document.createElement("div");h.className="w";h.textContent="♥ Shreya";
+  h.style.left=(e.clientX-24)+"px";h.style.top=(e.clientY-18)+"px";h.style.color="#ffc54a";h.style.fontSize="24px";
+  document.body.appendChild(h);setTimeout(()=>h.remove(),3900);
+  toast.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("on"),2200);
+});
+ 
+// floating words
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+setInterval(()=>{if(stage>2||calm)return;
+  const t=POOL[(R()*POOL.length)|0],d=document.createElement("div");
+  d.className="w";d.textContent=t;
+  d.style.left=(4+R()*66)+"%";d.style.top=(14+R()*66)+"%";d.style.fontSize=(18+R()*20)+"px";
+  if(R()<.4)d.style.color="#ffc54a";
+  document.body.appendChild(d);setTimeout(()=>d.remove(),3900);},420);
+// text wall for the quote stage
+{const f=document.createDocumentFragment();
+ for(let i=0;i<190;i++){const s=document.createElement("span");s.textContent=POOL[(R()*POOL.length)|0];f.appendChild(s);}
+ wall.appendChild(f);}
+ 
+// drag to rotate
+let drag=false,lx=0,ly=0,dy=0,dx=0;
+cv.addEventListener("pointerdown",e=>{drag=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing";});
+cv.addEventListener("pointerup",()=>{drag=false;cv.style.cursor="grab";});
+cv.addEventListener("pointermove",e=>{if(!drag)return;dy+=(e.clientX-lx)*.008;dx=Math.max(-1,Math.min(1,dx+(e.clientY-ly)*.006));lx=e.clientX;ly=e.clientY;});
+
+const discWorld=new THREE.Vector3(0,0,0);
+ 
+// ---------- 5. LOOP ----------
+const clock=new THREE.Clock(),sEl=document.getElementById("s"),lEl=document.getElementById("l"),prog=document.getElementById("prog");
+(function loop(){
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,T=S[stage];
+  st+=dt;if(st>T.dur){go((stage+1)%4);}
+  const k=1-Math.exp(-dt*1.6);
+  for(const key of ["mix","stem","y","z","sent","lang"])cur[key]+=(T[key]-cur[key])*k;
+  mat.uniforms.uMix.value=cur.mix;mat.uniforms.uStem.value=Math.min(1,cur.stem*1.02);mat.uniforms.uTime.value=t;
+  camera.position.set(0,cur.y,cur.z);camera.lookAt(0,cur.y,0);
+  flower.rotation.y=(stage>=2?sin(t*.5)*.9:sin(t*.4)*.25)+dy;
+  flower.rotation.x=dx;
+
+  if(stage===2){
+    discWorld.set(0,0,0).project(camera);
+    eyesBloom.style.left=((discWorld.x*0.5+0.5)*innerWidth)+"px";
+    eyesBloom.style.top=((-discWorld.y*0.5+0.5)*innerHeight)+"px";
+  }
+
+  sEl.textContent=Math.round(cur.sent).toLocaleString("en-US");lEl.textContent=Math.round(cur.lang);
+  prog.style.width=((stage+Math.min(1,st/S[stage].dur))/4*100)+"%";
+  renderer.render(scene,camera);requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
